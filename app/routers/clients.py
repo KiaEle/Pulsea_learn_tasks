@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -55,6 +55,30 @@ def get_client(client_id: int, db: Session = Depends(get_db)):
         )
 
     membership = get_active_membership(db, client_id)
+
+    return ClientDetailResponse(
+        id=client.id,
+        name=client.name,
+        phone=client.phone,
+        active_membership=membership
+    )
+
+@router.get("/clients", response_model=ClientDetailResponse)
+def get_client_by_phone(
+    phone: str = Query(pattern=r"^\+?[0-9]{10,15}$"),
+    db: Session = Depends(get_db)
+):
+    client = db.scalar(
+        select(Client).where(Client.phone == phone)
+    )
+
+    if client is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Клиент не найден"
+        )
+
+    membership = get_active_membership(db, client.id)
 
     return ClientDetailResponse(
         id=client.id,

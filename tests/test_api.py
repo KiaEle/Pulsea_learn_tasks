@@ -156,3 +156,26 @@ def test_membership_not_found(client, client_exists, plan_id, error):
 
     assert response.status_code == 404
     assert response.json()["detail"] == error
+
+@pytest.mark.parametrize("phone, expected_status", [
+    ("+79991234567", 200),
+    ("+79990000000", 404),
+    ("123", 422),
+    ("abc", 422),
+    ("", 422),
+])
+def test_get_client_by_phone(client, phone, expected_status):
+    response = client.post("/clients", json={
+        "name": "Иван",
+        "phone": "+79991234567"
+    })
+
+    assert response.status_code == 201
+
+    response = client.get("/clients", params={"phone": phone})
+
+    assert response.status_code == expected_status
+
+    if expected_status == 200:
+        assert response.json()["name"] == "Иван"
+        assert response.json()["phone"] == phone
